@@ -54,6 +54,7 @@ const AdminPanel = () => {
     status: 'draft',
     is_featured: false,
     featured_image: null,
+    featured_image_2: null,
     related_books: []
   })
 
@@ -138,6 +139,7 @@ const AdminPanel = () => {
       status: 'draft',
       is_featured: false,
       featured_image: null,
+      featured_image_2: null,
       related_books: []
     })
     setRelatedBooks([])
@@ -188,9 +190,9 @@ const AdminPanel = () => {
       
       // Add all form fields
       Object.keys(formData).forEach(key => {
-        if (key === 'featured_image' && formData[key]) {
+        if ((key === 'featured_image' || key === 'featured_image_2') && formData[key]) {
           formPayload.append(key, formData[key])
-        } else if (key !== 'featured_image' && key !== 'related_books') {
+        } else if (key !== 'featured_image' && key !== 'featured_image_2' && key !== 'related_books') {
           formPayload.append(key, formData[key])
         }
       })
@@ -243,6 +245,7 @@ const AdminPanel = () => {
       status: blog.status || 'draft',
       is_featured: blog.is_featured || false,
       featured_image: null,
+      featured_image_2: null,
       related_books: []
     })
     
@@ -711,18 +714,76 @@ const AdminPanel = () => {
                         </div>
                       </div>
 
-                      {/* Featured Image */}
-                      <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-2">
-                          Featured Image
-                        </label>
-                        <input
-                          type="file"
-                          name="featured_image"
-                          accept="image/*"
-                          onChange={handleInputChange}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
-                        />
+                      {/* Featured Images */}
+                      <div className="space-y-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          {/* Featured Image 1 */}
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-2">
+                              Featured Image 1
+                            </label>
+                            <input
+                              type="file"
+                              name="featured_image"
+                              accept="image/*"
+                              onChange={handleInputChange}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                            />
+                            {/* Preview for existing image or newly selected image */}
+                            {(editingBlog?.featured_image || formData.featured_image) && (
+                              <div className="mt-2">
+                                <div className="text-xs text-slate-500 mb-1">Current Image:</div>
+                                <img
+                                  src={formData.featured_image ? URL.createObjectURL(formData.featured_image) : editingBlog?.featured_image}
+                                  alt="Featured image preview"
+                                  className="w-full h-32 object-cover rounded-lg border"
+                                  onError={(e) => {
+                                    e.target.style.display = 'none'
+                                  }}
+                                />
+                              </div>
+                            )}
+                          </div>
+                          
+                          {/* Featured Image 2 */}
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-2">
+                              Featured Image 2 (Optional)
+                            </label>
+                            <input
+                              type="file"
+                              name="featured_image_2"
+                              accept="image/*"
+                              onChange={handleInputChange}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                            />
+                            {/* Preview for existing image or newly selected image */}
+                            {(editingBlog?.featured_image_2 || formData.featured_image_2) && (
+                              <div className="mt-2">
+                                <div className="text-xs text-slate-500 mb-1">Current Image:</div>
+                                <img
+                                  src={formData.featured_image_2 ? URL.createObjectURL(formData.featured_image_2) : editingBlog?.featured_image_2}
+                                  alt="Second featured image preview"
+                                  className="w-full h-32 object-cover rounded-lg border"
+                                  onError={(e) => {
+                                    e.target.style.display = 'none'
+                                  }}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        
+                        {/* Image upload instructions */}
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                          <h4 className="text-sm font-medium text-blue-800 mb-2">Image Upload Instructions:</h4>
+                          <ul className="text-xs text-blue-700 space-y-1">
+                            <li>• <strong>Single Image:</strong> Upload only Featured Image 1 for a large centered display</li>
+                            <li>• <strong>Dual Images:</strong> Upload both images for a responsive 2-column grid layout</li>
+                            <li>• <strong>Supported formats:</strong> JPG, PNG, WebP (max 5MB each)</li>
+                            <li>• <strong>Recommended size:</strong> 1200x800px for optimal display</li>
+                          </ul>
+                        </div>
                       </div>
 
                       {/* Excerpt */}
