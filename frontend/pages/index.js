@@ -132,7 +132,7 @@ const HomePage = ({ initialData, banners }) => {
         <meta property="og:type" content="website" />
         <meta
           property="og:image"
-          content="https://images.unsplash.com/photo-1481627834876-b7833e8f5570?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80"
+          content="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI2MzAiIHZpZXdCb3g9IjAgMCAxMjAwIDYzMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iZ3JhZGllbnQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgo8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojZjk3MzE2O3N0b3Atb3BhY2l0eToxIiAvPgo8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiNlZDhlM2Y7c3RvcC1vcGFjaXR5OjEiIC8+CjwvbGluZWFyR3JhZGllbnQ+CjwvZGVmcz4KPHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iNjMwIiBmaWxsPSJ1cmwoI2dyYWRpZW50KSIvPgo8dGV4dCB4PSI2MDAiIHk9IjMxNSIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjQ4IiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkJvZ2FudG88L3RleHQ+Cjwvc3ZnPgo="
         />
         <link rel="canonical" href="https://boganto.com" />
       </Head>
@@ -182,18 +182,20 @@ const HomePage = ({ initialData, banners }) => {
                             className="flex items-start space-x-3 p-3 rounded-lg hover:bg-gray-50 transition-colors duration-200"
                           >
                             <div className="flex-shrink-0">
-                              <img
-                                src={
-                                  blog.featured_image ||
-                                  "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80"
-                                }
-                                alt={blog.title}
-                                className="w-16 h-16 object-cover rounded-lg"
-                                onError={(e) => {
-                                  e.target.src =
-                                    "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?ixlib=rb-4.0.3&auto=format&fit=crop&w=200&q=80";
-                                }}
-                              />
+                              {blog.featured_image ? (
+                                <img
+                                  src={blog.featured_image}
+                                  alt={blog.title}
+                                  className="w-16 h-16 object-cover rounded-lg"
+                                  onError={(e) => {
+                                    e.target.style.display = 'none';
+                                  }}
+                                />
+                              ) : (
+                                <div className="w-16 h-16 bg-gradient-to-br from-orange-400 to-orange-600 rounded-lg flex items-center justify-center">
+                                  <span className="text-white text-sm font-bold">📚</span>
+                                </div>
+                              )}
                             </div>
                             <div className="flex-1 min-w-0">
                               <h4 className="text-sm font-semibold text-navy-800 leading-tight mb-1 hover:text-primary-600 transition-colors duration-200">
@@ -274,18 +276,20 @@ const HomePage = ({ initialData, banners }) => {
                                 <article className="bg-white rounded-2xl shadow-sm hover:shadow-2xl transition-all duration-500 overflow-hidden border border-gray-100 h-full transform group-hover:-translate-y-2">
                                   {/* Image Container with Overlay */}
                                   <div className="relative h-56 overflow-hidden">
-                                    <img
-                                      src={
-                                        blog.featured_image ||
-                                        "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
-                                      }
-                                      alt={blog.title}
-                                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                                      onError={(e) => {
-                                        e.target.src =
-                                          "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80";
-                                      }}
-                                    />
+                                    {blog.featured_image ? (
+                                      <img
+                                        src={blog.featured_image}
+                                        alt={blog.title}
+                                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                                        onError={(e) => {
+                                          e.target.style.display = 'none';
+                                        }}
+                                      />
+                                    ) : (
+                                      <div className="w-full h-full bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center">
+                                        <span className="text-white text-4xl font-bold">📖</span>
+                                      </div>
+                                    )}
 
                                     {/* Category Badge */}
                                     {blog.category && (
@@ -478,18 +482,20 @@ const HomePage = ({ initialData, banners }) => {
                               >
                                 {/* Image Container */}
                                 <div className="relative h-48 overflow-hidden">
-                                  <img
-                                    src={
-                                      blog.featured_image ||
-                                      "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"
-                                    }
-                                    alt={blog.title}
-                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                                    onError={(e) => {
-                                      e.target.src =
-                                        "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80";
-                                    }}
-                                  />
+                                  {blog.featured_image ? (
+                                    <img
+                                      src={blog.featured_image}
+                                      alt={blog.title}
+                                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                      onError={(e) => {
+                                        e.target.style.display = 'none';
+                                      }}
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full bg-gradient-to-br from-orange-400 to-orange-600 flex items-center justify-center">
+                                      <span className="text-white text-3xl font-bold">📚</span>
+                                    </div>
+                                  )}
 
                                   {/* Category Badge */}
                                   {blog.category && (

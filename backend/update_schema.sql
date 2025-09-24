@@ -1,4 +1,4 @@
--- Update related_books table to include author field
+-- Update database schema to enhance existing functionality
 -- This is an additive migration to enhance the existing schema
 
 USE boganto_blog;
@@ -6,6 +6,10 @@ USE boganto_blog;
 -- Add author column to related_books table if it doesn't exist
 ALTER TABLE related_books 
 ADD COLUMN IF NOT EXISTS author VARCHAR(255) NULL AFTER title;
+
+-- Add featured_image_2 column to blogs table for dual featured images functionality
+ALTER TABLE blogs 
+ADD COLUMN IF NOT EXISTS featured_image_2 VARCHAR(255) NULL AFTER featured_image;
 
 -- Update existing related books with some author data
 UPDATE related_books SET author = 'Susan Orlean' WHERE title LIKE '%Susan Orlean%';

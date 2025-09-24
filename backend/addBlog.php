@@ -66,8 +66,11 @@ function addBlog($db) {
             $slug = $slug . '-' . time();
         }
         
-        // Handle file upload
+        // Handle file uploads - dual featured images
         $featured_image = null;
+        $featured_image_2 = null;
+        
+        // Handle first featured image
         if (isset($_FILES['featured_image'])) {
             $featured_image = uploadFile($_FILES['featured_image']);
             if (!$featured_image && $_FILES['featured_image']['error'] !== UPLOAD_ERR_NO_FILE) {
@@ -75,14 +78,30 @@ function addBlog($db) {
             }
         }
         
+        // Handle second featured image
+        if (isset($_FILES['featured_image_2'])) {
+            $featured_image_2 = uploadFile($_FILES['featured_image_2']);
+            if (!$featured_image_2 && $_FILES['featured_image_2']['error'] !== UPLOAD_ERR_NO_FILE) {
+                sendResponse(['error' => 'Failed to upload second featured image'], 400);
+            }
+        }
+        
+        // Filter out external URLs (only allow uploaded images or null)
+        if ($featured_image && (strpos($featured_image, 'http') === 0 && strpos($featured_image, '/uploads/') === false)) {
+            $featured_image = null;
+        }
+        if ($featured_image_2 && (strpos($featured_image_2, 'http') === 0 && strpos($featured_image_2, '/uploads/') === false)) {
+            $featured_image_2 = null;
+        }
+        
         // Generate excerpt if not provided
         if (!$excerpt && $content) {
             $excerpt = substr(strip_tags($content), 0, 200) . '...';
         }
         
-        // Insert blog
-        $query = "INSERT INTO blogs (title, slug, content, excerpt, featured_image, category_id, tags, meta_title, meta_description, is_featured, status) 
-                  VALUES (:title, :slug, :content, :excerpt, :featured_image, :category_id, :tags, :meta_title, :meta_description, :is_featured, :status)";
+        // Insert blog with dual featured images
+        $query = "INSERT INTO blogs (title, slug, content, excerpt, featured_image, featured_image_2, category_id, tags, meta_title, meta_description, is_featured, status) 
+                  VALUES (:title, :slug, :content, :excerpt, :featured_image, :featured_image_2, :category_id, :tags, :meta_title, :meta_description, :is_featured, :status)";
         
         $stmt = $db->prepare($query);
         $stmt->bindParam(':title', $title);
@@ -90,6 +109,7 @@ function addBlog($db) {
         $stmt->bindParam(':content', $content);
         $stmt->bindParam(':excerpt', $excerpt);
         $stmt->bindParam(':featured_image', $featured_image);
+        $stmt->bindParam(':featured_image_2', $featured_image_2);
         $stmt->bindParam(':category_id', $category_id, PDO::PARAM_INT);
         $stmt->bindParam(':tags', $tags);
         $stmt->bindParam(':meta_title', $meta_title);
@@ -117,42 +137,135 @@ function addBlog($db) {
 
 function updateBlog($db) {
     try {
-        // Get JSON data for PUT request
-        $input = json_decode(file_get_contents('php://input'), true);
+        // Check if this is a form data request (with files) or JSON request
+        $isFormData = isset($_POST['id']);
         
-        $id = isset($input['id']) ? (int)$input['id'] : null;
-        $title = isset($input['title']) ? sanitizeInput($input['title']) : null;
-        $content = isset($input['content']) ? $input['content'] : null;
-        $excerpt = isset($input['excerpt']) ? sanitizeInput($input['excerpt']) : null;
-        $category_id = isset($input['category_id']) ? (int)$input['category_id'] : null;
-        $tags = isset($input['tags']) ? sanitizeInput($input['tags']) : '';
-        $meta_title = isset($input['meta_title']) ? sanitizeInput($input['meta_title']) : null;
-        $meta_description = isset($input['meta_description']) ? sanitizeInput($input['meta_description']) : null;
-        $is_featured = isset($input['is_featured']) ? (bool)$input['is_featured'] : false;
-        $status = isset($input['status']) ? sanitizeInput($input['status']) : 'draft';
+        if ($isFormData) {
+            // Handle form data with potential file uploads
+            $id = isset($_POST['id']) ? (int)$_POST['id'] : null;
+            $title = isset($_POST['title']) ? sanitizeInput($_POST['title']) : null;
+            $content = isset($_POST['content']) ? $_POST['content'] : null;
+            $excerpt = isset($_POST['excerpt']) ? sanitizeInput($_POST['excerpt']) : null;
+            $category_id = isset($_POST['category_id']) ? (int)$_POST['category_id'] : null;
+            $tags = isset($_POST['tags']) ? sanitizeInput($_POST['tags']) : '';
+            $meta_title = isset($_POST['meta_title']) ? sanitizeInput($_POST['meta_title']) : null;
+            $meta_description = isset($_POST['meta_description']) ? sanitizeInput($_POST['meta_description']) : null;
+            $is_featured = isset($_POST['is_featured']) ? (bool)$_POST['is_featured'] : false;
+            $status = isset($_POST['status']) ? sanitizeInput($_POST['status']) : 'draft';
+            
+            // Handle file uploads for update
+            $featured_image = null;
+            $featured_image_2 = null;
+            $updateImages = false;
+            
+            // Handle first featured image
+            if (isset($_FILES['featured_image']) && $_FILES['featured_image']['error'] === UPLOAD_ERR_OK) {
+                $featured_image = uploadFile($_FILES['featured_image']);
+                if (!$featured_image) {
+                    sendResponse(['error' => 'Failed to upload featured image'], 400);
+                }
+                $updateImages = true;
+            }
+            
+            // Handle second featured image
+            if (isset($_FILES['featured_image_2']) && $_FILES['featured_image_2']['error'] === UPLOAD_ERR_OK) {
+                $featured_image_2 = uploadFile($_FILES['featured_image_2']);
+                if (!$featured_image_2) {
+                    sendResponse(['error' => 'Failed to upload second featured image'], 400);
+                }
+                $updateImages = true;
+            }
+            
+            // Filter out external URLs
+            if ($featured_image && (strpos($featured_image, 'http') === 0 && strpos($featured_image, '/uploads/') === false)) {
+                $featured_image = null;
+            }
+            if ($featured_image_2 && (strpos($featured_image_2, 'http') === 0 && strpos($featured_image_2, '/uploads/') === false)) {
+                $featured_image_2 = null;
+            }
+            
+        } else {
+            // Handle JSON data for regular updates
+            $input = json_decode(file_get_contents('php://input'), true);
+            
+            $id = isset($input['id']) ? (int)$input['id'] : null;
+            $title = isset($input['title']) ? sanitizeInput($input['title']) : null;
+            $content = isset($input['content']) ? $input['content'] : null;
+            $excerpt = isset($input['excerpt']) ? sanitizeInput($input['excerpt']) : null;
+            $category_id = isset($input['category_id']) ? (int)$input['category_id'] : null;
+            $tags = isset($input['tags']) ? sanitizeInput($input['tags']) : '';
+            $meta_title = isset($input['meta_title']) ? sanitizeInput($input['meta_title']) : null;
+            $meta_description = isset($input['meta_description']) ? sanitizeInput($input['meta_description']) : null;
+            $is_featured = isset($input['is_featured']) ? (bool)$input['is_featured'] : false;
+            $status = isset($input['status']) ? sanitizeInput($input['status']) : 'draft';
+            $updateImages = false;
+        }
         
         if (!$id || !$title || !$content || !$category_id) {
             sendResponse(['error' => 'ID, title, content, and category are required'], 400);
         }
         
-        // Update blog
-        $query = "UPDATE blogs SET title = :title, content = :content, excerpt = :excerpt, category_id = :category_id, 
-                  tags = :tags, meta_title = :meta_title, meta_description = :meta_description, is_featured = :is_featured, 
-                  status = :status, updated_at = NOW() WHERE id = :id";
-        
-        $stmt = $db->prepare($query);
-        $stmt->bindParam(':id', $id, PDO::PARAM_INT);
-        $stmt->bindParam(':title', $title);
-        $stmt->bindParam(':content', $content);
-        $stmt->bindParam(':excerpt', $excerpt);
-        $stmt->bindParam(':category_id', $category_id, PDO::PARAM_INT);
-        $stmt->bindParam(':tags', $tags);
-        $stmt->bindParam(':meta_title', $meta_title);
-        $stmt->bindParam(':meta_description', $meta_description);
-        $stmt->bindParam(':is_featured', $is_featured, PDO::PARAM_BOOL);
-        $stmt->bindParam(':status', $status);
+        // Update blog with or without images
+        if ($updateImages) {
+            $query = "UPDATE blogs SET title = :title, content = :content, excerpt = :excerpt, category_id = :category_id, 
+                      tags = :tags, meta_title = :meta_title, meta_description = :meta_description, is_featured = :is_featured, 
+                      status = :status, updated_at = NOW()";
+            
+            if ($featured_image !== null) {
+                $query .= ", featured_image = :featured_image";
+            }
+            if ($featured_image_2 !== null) {
+                $query .= ", featured_image_2 = :featured_image_2";
+            }
+            
+            $query .= " WHERE id = :id";
+            
+            $stmt = $db->prepare($query);
+            $stmt->bindParam(':id', $id, PDO::PARAM_INT);
+            $stmt->bindParam(':title', $title);
+            $stmt->bindParam(':content', $content);
+            $stmt->bindParam(':excerpt', $excerpt);
+            $stmt->bindParam(':category_id', $category_id, PDO::PARAM_INT);
+            $stmt->bindParam(':tags', $tags);
+            $stmt->bindParam(':meta_title', $meta_title);
+            $stmt->bindParam(':meta_description', $meta_description);
+            $stmt->bindParam(':is_featured', $is_featured, PDO::PARAM_BOOL);
+            $stmt->bindParam(':status', $status);
+            
+            if ($featured_image !== null) {
+                $stmt->bindParam(':featured_image', $featured_image);
+            }
+            if ($featured_image_2 !== null) {
+                $stmt->bindParam(':featured_image_2', $featured_image_2);
+            }
+        } else {
+            // Regular update without image changes
+            $query = "UPDATE blogs SET title = :title, content = :content, excerpt = :excerpt, category_id = :category_id, 
+                      tags = :tags, meta_title = :meta_title, meta_description = :meta_description, is_featured = :is_featured, 
+                      status = :status, updated_at = NOW() WHERE id = :id";
+            
+            $stmt = $db->prepare($query);
+            $stmt->bindParam(':id', $id, PDO::PARAM_INT);
+            $stmt->bindParam(':title', $title);
+            $stmt->bindParam(':content', $content);
+            $stmt->bindParam(':excerpt', $excerpt);
+            $stmt->bindParam(':category_id', $category_id, PDO::PARAM_INT);
+            $stmt->bindParam(':tags', $tags);
+            $stmt->bindParam(':meta_title', $meta_title);
+            $stmt->bindParam(':meta_description', $meta_description);
+            $stmt->bindParam(':is_featured', $is_featured, PDO::PARAM_BOOL);
+            $stmt->bindParam(':status', $status);
+        }
         
         $stmt->execute();
+        
+        // Handle related books for form data updates
+        if ($isFormData && isset($_POST['related_books']) && $_POST['related_books']) {
+            $related_books = json_decode($_POST['related_books'], true);
+            if ($related_books && is_array($related_books)) {
+                addRelatedBooks($db, $id, $related_books);
+            }
+        }
         
         sendResponse(['message' => 'Blog updated successfully']);
         

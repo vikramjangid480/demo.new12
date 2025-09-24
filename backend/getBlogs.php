@@ -43,7 +43,9 @@ function getAllBlogs($db) {
     $is_admin_request = strpos($_SERVER['REQUEST_URI'], '/admin/') !== false || isset($_GET['admin']);
     
     // Build base query
-    $query = "SELECT b.*, c.name as category_name, c.slug as category_slug 
+    $query = "SELECT b.id, b.title, b.slug, b.content, b.excerpt, b.featured_image, b.featured_image_2, 
+                     b.category_id, b.tags, b.meta_title, b.meta_description, b.is_featured, b.status, 
+                     b.view_count, b.created_at, b.updated_at, c.name as category_name, c.slug as category_slug 
               FROM blogs b 
               LEFT JOIN categories c ON b.category_id = c.id 
               WHERE 1=1";
@@ -143,7 +145,9 @@ function getAllBlogs($db) {
 
 function getBlogById($db, $id) {
     try {
-        $query = "SELECT b.*, c.name as category_name, c.slug as category_slug 
+        $query = "SELECT b.id, b.title, b.slug, b.content, b.excerpt, b.featured_image, b.featured_image_2, 
+                         b.category_id, b.tags, b.meta_title, b.meta_description, b.is_featured, b.status, 
+                         b.view_count, b.created_at, b.updated_at, c.name as category_name, c.slug as category_slug 
                   FROM blogs b 
                   LEFT JOIN categories c ON b.category_id = c.id 
                   WHERE b.id = :id AND b.status = 'published'";
@@ -183,10 +187,12 @@ function getBlogById($db, $id) {
 
 function getBlogBySlug($db, $slug) {
     try {
-        $query = "SELECT b.*, c.name as category_name, c.slug as category_slug 
+        $query = "SELECT b.id, b.title, b.slug, b.content, b.excerpt, b.featured_image, b.featured_image_2, 
+                         b.category_id, b.tags, b.meta_title, b.meta_description, b.is_featured, b.status, 
+                         b.view_count, b.created_at, b.updated_at, c.name as category_name, c.slug as category_slug 
                   FROM blogs b 
                   LEFT JOIN categories c ON b.category_id = c.id 
-                  WHERE b.slug = :slug AND b.status = 'published'";
+                  WHERE b.slug = :slug AND b.status = 'published";
         
         $stmt = $db->prepare($query);
         $stmt->bindParam(':slug', $slug);
@@ -224,13 +230,26 @@ function getBlogBySlug($db, $slug) {
 function formatBlog($blog) {
     if (!$blog) return $blog;
     
+    // Filter out external URLs for featured images (only allow uploaded images)
+    $featured_image = $blog['featured_image'];
+    $featured_image_2 = isset($blog['featured_image_2']) ? $blog['featured_image_2'] : null;
+    
+    // Filter out external URLs (only keep uploaded images or null)
+    if ($featured_image && strpos($featured_image, 'http') === 0 && strpos($featured_image, '/uploads/') === false) {
+        $featured_image = null;
+    }
+    if ($featured_image_2 && strpos($featured_image_2, 'http') === 0 && strpos($featured_image_2, '/uploads/') === false) {
+        $featured_image_2 = null;
+    }
+    
     return [
         'id' => (int)$blog['id'],
         'title' => $blog['title'],
         'slug' => $blog['slug'],
         'content' => $blog['content'],
         'excerpt' => $blog['excerpt'],
-        'featured_image' => $blog['featured_image'],
+        'featured_image' => $featured_image,
+        'featured_image_2' => $featured_image_2,
         'category_id' => (int)$blog['category_id'],
         'category_name' => $blog['category_name'],
         'category_slug' => $blog['category_slug'],

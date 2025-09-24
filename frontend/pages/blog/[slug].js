@@ -224,7 +224,8 @@ function BlogDetailPage({ initialBlog = null, relatedArticles = [] }) {
     return null
   }
 
-  const defaultImage = 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80'
+  // Default placeholder for blogs without images - using a data URL for a simple gradient
+  const defaultImage = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI4MDAiIHZpZXdCb3g9IjAgMCAxMjAwIDgwMCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGRlZnM+CjxsaW5lYXJHcmFkaWVudCBpZD0iZ3JhZGllbnQiIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgo8c3RvcCBvZmZzZXQ9IjAlIiBzdHlsZT0ic3RvcC1jb2xvcjojZjk3MzE2O3N0b3Atb3BhY2l0eToxIiAvPgo8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0eWxlPSJzdG9wLWNvbG9yOiNlZDhlM2Y7c3RvcC1vcGFjaXR5OjEiIC8+CjwvbGluZWFyR3JhZGllbnQ+CjwvZGVmcz4KPHJlY3Qgd2lkdGg9IjEyMDAiIGhlaWdodD0iODAwIiBmaWxsPSJ1cmwoI2dyYWRpZW50KSIvPgo8dGV4dCB4PSI2MDAiIHk9IjQwMCIgZm9udC1mYW1pbHk9IkFyaWFsLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjM2IiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iPkJsb2cgSW1hZ2U8L3RleHQ+Cjwvc3ZnPgo='
   const readTime = calculateReadTime(blog.content)
 
   return (
@@ -306,34 +307,56 @@ function BlogDetailPage({ initialBlog = null, relatedArticles = [] }) {
           </div>
         </section>
 
-        {/* 2-Column Photo Grid */}
+        {/* Featured Image Section - Responsive Single vs Dual Images */}
         <section className="py-8">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="aspect-[4/3] overflow-hidden rounded-xl shadow-lg">
-                <img
-                  src={blog.featured_image || defaultImage}
-                  alt={blog.title}
-                  className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                  onError={(e) => {
-                    if (e.target.src !== defaultImage) {
-                      e.target.src = defaultImage
-                    }
-                  }}
-                />
-              </div>
-              <div className="aspect-[4/3] overflow-hidden rounded-xl shadow-lg">
-                <img
-                  src={blog.featured_image_2 || blog.featured_image || defaultImage}
-                  alt={`${blog.title} - Image 2`}
-                  className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-                  onError={(e) => {
-                    e.target.src = defaultImage
-                  }}
-                />
+          {blog.featured_image && blog.featured_image_2 ? (
+            // Dual images - 2-column grid layout (stacked on mobile)
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="aspect-[4/3] overflow-hidden rounded-xl shadow-lg">
+                  <img
+                    src={blog.featured_image}
+                    alt={blog.title}
+                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                    onError={(e) => {
+                      e.target.style.display = 'none'
+                    }}
+                  />
+                </div>
+                <div className="aspect-[4/3] overflow-hidden rounded-xl shadow-lg">
+                  <img
+                    src={blog.featured_image_2}
+                    alt={`${blog.title} - Image 2`}
+                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                    onError={(e) => {
+                      e.target.style.display = 'none'
+                    }}
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          ) : blog.featured_image ? (
+            // Single image - large centered display
+            <div className="max-w-3xl mx-auto rounded-xl overflow-hidden shadow-2xl">
+              <img
+                src={blog.featured_image}
+                alt={blog.title}
+                className="w-full h-[400px] object-cover"
+                onError={(e) => {
+                  e.target.style.display = 'none'
+                }}
+              />
+            </div>
+          ) : (
+            // No uploaded images - use default fallback
+            <div className="max-w-3xl mx-auto rounded-xl overflow-hidden shadow-2xl">
+              <img
+                src={defaultImage}
+                alt={blog.title}
+                className="w-full h-[400px] object-cover"
+              />
+            </div>
+          )}
         </section>
 
         {/* Article Content */}
@@ -445,8 +468,8 @@ function BlogDetailPage({ initialBlog = null, relatedArticles = [] }) {
                     {/* Static Related Books for Design - Replace with dynamic content */}
                     {relatedBooks.length > 0 ? relatedBooks.map((book) => (
                       <div key={book.id} className="flex gap-3 pb-4 border-b border-gray-100 last:border-b-0 last:pb-0">
-                        <div className="w-12 h-16 bg-gray-200 rounded flex-shrink-0 bg-cover bg-center" 
-                             style={{backgroundImage: `url(${book.image || 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=80&h=120&fit=crop&crop=center'})`}}>
+                        <div className="w-12 h-16 bg-gradient-to-br from-orange-400 to-orange-600 rounded flex-shrink-0 flex items-center justify-center">
+                          <span className="text-white text-xs font-bold">📚</span>
                         </div>
                         <div className="flex-1 min-w-0">
                           <h5 className="font-medium text-gray-900 text-sm leading-tight mb-1">{book.title}</h5>
@@ -457,8 +480,8 @@ function BlogDetailPage({ initialBlog = null, relatedArticles = [] }) {
                       // Static fallback books for design purposes
                       <>
                         <div className="flex gap-3 pb-4 border-b border-gray-100">
-                          <div className="w-12 h-16 bg-gray-200 rounded flex-shrink-0 bg-cover bg-center" 
-                               style={{backgroundImage: 'url(https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=80&h=120&fit=crop&crop=center)'}}>
+                          <div className="w-12 h-16 bg-gradient-to-br from-blue-400 to-blue-600 rounded flex-shrink-0 flex items-center justify-center">
+                            <span className="text-white text-xs font-bold">📖</span>
                           </div>
                           <div className="flex-1 min-w-0">
                             <h5 className="font-medium text-gray-900 text-sm leading-tight mb-1">The Silent Patient</h5>
@@ -466,8 +489,8 @@ function BlogDetailPage({ initialBlog = null, relatedArticles = [] }) {
                           </div>
                         </div>
                         <div className="flex gap-3 pb-4 border-b border-gray-100">
-                          <div className="w-12 h-16 bg-gray-200 rounded flex-shrink-0 bg-cover bg-center" 
-                               style={{backgroundImage: 'url(https://images.unsplash.com/photo-1589829085413-56de8ae18c73?w=80&h=120&fit=crop&crop=center)'}}>
+                          <div className="w-12 h-16 bg-gradient-to-br from-green-400 to-green-600 rounded flex-shrink-0 flex items-center justify-center">
+                            <span className="text-white text-xs font-bold">⚛️</span>
                           </div>
                           <div className="flex-1 min-w-0">
                             <h5 className="font-medium text-gray-900 text-sm leading-tight mb-1">Atomic Habits</h5>
@@ -475,8 +498,8 @@ function BlogDetailPage({ initialBlog = null, relatedArticles = [] }) {
                           </div>
                         </div>
                         <div className="flex gap-3 pb-4 border-b border-gray-100">
-                          <div className="w-12 h-16 bg-gray-200 rounded flex-shrink-0 bg-cover bg-center" 
-                               style={{backgroundImage: 'url(https://images.unsplash.com/photo-1592496431122-2349e0fbc666?w=80&h=120&fit=crop&crop=center)'}}>
+                          <div className="w-12 h-16 bg-gradient-to-br from-purple-400 to-purple-600 rounded flex-shrink-0 flex items-center justify-center">
+                            <span className="text-white text-xs font-bold">🌙</span>
                           </div>
                           <div className="flex-1 min-w-0">
                             <h5 className="font-medium text-gray-900 text-sm leading-tight mb-1">The Seven Moons</h5>
@@ -484,8 +507,8 @@ function BlogDetailPage({ initialBlog = null, relatedArticles = [] }) {
                           </div>
                         </div>
                         <div className="flex gap-3 pb-4 border-b border-gray-100">
-                          <div className="w-12 h-16 bg-gray-200 rounded flex-shrink-0 bg-cover bg-center" 
-                               style={{backgroundImage: 'url(https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=80&h=120&fit=crop&crop=center)'}}>
+                          <div className="w-12 h-16 bg-gradient-to-br from-teal-400 to-teal-600 rounded flex-shrink-0 flex items-center justify-center">
+                            <span className="text-white text-xs font-bold">✍️</span>
                           </div>
                           <div className="flex-1 min-w-0">
                             <h5 className="font-medium text-gray-900 text-sm leading-tight mb-1">Literary Journeys</h5>
@@ -493,8 +516,8 @@ function BlogDetailPage({ initialBlog = null, relatedArticles = [] }) {
                           </div>
                         </div>
                         <div className="flex gap-3 pb-4 border-b border-gray-100">
-                          <div className="w-12 h-16 bg-gray-200 rounded flex-shrink-0 bg-cover bg-center" 
-                               style={{backgroundImage: 'url(https://images.unsplash.com/photo-1519904981063-b0cf448d479e?w=80&h=120&fit=crop&crop=center)'}}>
+                          <div className="w-12 h-16 bg-gradient-to-br from-indigo-400 to-indigo-600 rounded flex-shrink-0 flex items-center justify-center">
+                            <span className="text-white text-xs font-bold">🔬</span>
                           </div>
                           <div className="flex-1 min-w-0">
                             <h5 className="font-medium text-gray-900 text-sm leading-tight mb-1">Science Books</h5>
@@ -502,8 +525,8 @@ function BlogDetailPage({ initialBlog = null, relatedArticles = [] }) {
                           </div>
                         </div>
                         <div className="flex gap-3">
-                          <div className="w-12 h-16 bg-gray-200 rounded flex-shrink-0 bg-cover bg-center" 
-                               style={{backgroundImage: 'url(https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=80&h=120&fit=crop&crop=center)'}}>
+                          <div className="w-12 h-16 bg-gradient-to-br from-orange-400 to-orange-600 rounded flex-shrink-0 flex items-center justify-center">
+                            <span className="text-white text-xs font-bold">📚</span>
                           </div>
                           <div className="flex-1 min-w-0">
                             <h5 className="font-medium text-gray-900 text-sm leading-tight mb-1">Personal Library</h5>
