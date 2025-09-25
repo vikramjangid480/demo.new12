@@ -23,46 +23,7 @@ const nextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     minimumCacheTTL: 60,
   },
-  async rewrites() {
-    return [
-      {
-        source: '/api/blogs',
-        destination: 'http://localhost:8000/api/blogs',
-      },
-      {
-        source: '/api/blogs/slug/:slug',
-        destination: 'http://localhost:8000/api/blogs/slug/:slug',
-      },
-      {
-        source: '/api/blogs/:id',
-        destination: 'http://localhost:8000/api/blogs/:id',
-      },
-      {
-        source: '/blogdetails/:id',
-        destination: '/blogdetails/:id',
-      },
-      {
-        source: '/api/categories',
-        destination: 'http://localhost:8000/api/categories',
-      },
-      {
-        source: '/api/banner',
-        destination: 'http://localhost:8000/api/banner',
-      },
-      {
-        source: '/api/admin/blogs',
-        destination: 'http://localhost:8000/api/admin/blogs',
-      },
-      {
-        source: '/api/admin/blogs/:id',
-        destination: 'http://localhost:8000/api/admin/blogs/:id',
-      },
-      {
-        source: '/api/auth/login',
-        destination: 'http://localhost:8000/api/auth/login',
-      },
-    ]
-  },
+  // Removed rewrites as we're using API routes for better session handling
   env: {
     BACKEND_URL: process.env.NODE_ENV === 'production' 
       ? 'https://your-backend-domain.com' 
